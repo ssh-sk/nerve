@@ -1,5 +1,12 @@
 # Change Log
 
+## 2026-12-05 — Release signing follow-ups; roles match current practice
+
+- **Release signing skill, from the first real release with it (Converse 0.1.0).**
+  - A root `VERSION` file (`MAJOR.MINOR.PATCH`) is the only version. Gradle derives `versionName` and `versionCode` from it, the web build reads it, and the script names the signed APK `<App>-<version>.apk`. Gradle's own `app-release.apk` stays unchanged for other builders such as F-Droid.
+  - The script runs Gradle with `--no-daemon`. A daemon inherits the password in its environment and kept it readable through `/proc` for hours after the first real run; the throwaway-key tests had not checked for it. Verification now checks daemon environments by variable name only.
+- **`shared/model_roles.md` and the Claude Code entry point now describe current practice.** Opus 5.5 plans, implements and reviews; GPT-6.2 through `codex-second-opinion` is the independent review when Claude wrote the code; the Kilo workers are marked installed but not in current use. Applied to the live `~/.claude/CLAUDE.md` as well.
+
 ## 2026-12-04 — Codex second review standing; Gemini retired; release signing skill
 
 - **Codex second review is a standing part of review.** GPT-6.2 through the Codex CLI on a ChatGPT subscription comes from a different model family and reviews with none of the session's context. In practice that independence has repeatedly caught real problems that Claude's own review had passed. Made `targets/claude-code/skills/codex-second-opinion/` generic: no machine-specific details, a stated requirement of a CLI login with a ChatGPT subscription (how it is tested), any base branch, environment overrides, and a recommended second round after fixes for published work. The wrapper in `targets/claude-code/bin/` was already generic.

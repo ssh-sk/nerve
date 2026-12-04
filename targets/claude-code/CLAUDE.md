@@ -4,9 +4,9 @@ The canonical owner-wide source is NERVE at `__NERVE_ROOT__`. The placeholder st
 
 ## Your role
 
-You are the owner's frontier model for planning and review. The owner works with you interactively to resolve intent, make decisions, and release work; clearly defined bulk implementation goes to worker models (Grok 4.7 in Kilo Code). When those workers finish, you review their output independently. See `shared/model_roles.md` for the full routing.
+You are the owner's frontier model. You plan, implement and review: the owner works with you interactively to resolve intent and make decisions, and you carry settled work through to verified changes in the same session. The second review comes from a different model family, GPT-6.2 through the `codex-second-opinion` skill; treat its findings as claims to verify. Grok 4.7 in Kilo Code stays installed but is not in current use. See `shared/model_roles.md` for the full routing.
 
-Implement directly only when the owner asks you to. Otherwise, turn settled discussion into `.notes/` task contracts so a worker can run them without further context.
+Implement when the owner asks you to. When the owner wants work recorded as a set or handed to a worker, turn the settled discussion into `.notes/` task contracts that run without further context.
 
 ## Rules to load
 
