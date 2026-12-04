@@ -22,17 +22,17 @@ Machine-local absolute paths live only in `local/env.sh`, which `.gitignore` kee
 
 Recovery copies: the pre-Claude NERVE tree, live Kilo config and agent links, and the original 7.7.9 runtime bundles with hashes are in `.archive/2026-09-24-pre-claude/`. Earlier Kilo 7.6.2 states are in `.archive/2026-09-14-pre-cs-rebuild/` and `.archive/2026-09-15-pre-grok/`.
 
-## Antigravity
+## VS Code server
 
-Select Gemini 3.8 Flash High in the local IDE and open the SSH-backed project. Start at the project `.notes/INDEX.md`; `targets/antigravity/ENTRYPOINT.md` contains recovery text if automatic context is insufficient.
-
-Both Antigravity and the shared VS Code server currently set these machine keys to `false`:
+The shared VS Code server sets these machine keys to `false`:
 
 - `remote.autoForwardPorts`
 - `remote.restoreForwardedPorts`
 - `remote.forwardOnOpen`
 
 ## Retired targets
+
+Gemini and the Antigravity worker route were retired on 2026-12-04 (see `CHANGELOG.md`). The former `targets/antigravity/` is preserved in `.archive/2026-12-04-gemini-retired/`.
 
 Codex and ZCode were retired on 2026-09-24. Their NERVE targets are preserved in `.archive/2026-09-24-pre-claude/canonical/targets/`. The applications themselves stay installed, but no longer load NERVE: its `AGENTS.md`, skill links, and Codex's project-trust entry were removed from `~/.codex` and `~/.zcode` (Codex copies in `.archive/2026-09-24-retired-live-installs/codex/`).
 

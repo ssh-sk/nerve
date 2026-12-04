@@ -6,18 +6,27 @@ Session handoff from the Claude desktop chat to Claude Code in VS Code. Delete t
 
 Paste into Claude Code, opened on this folder:
 
-> Read `HANDOFF.md` in NERVE, then `shared/fundamental_rules.md` Sections 1.1–1.5 and `shared/model_roles.md`. Verify the "Current state" claims against live files before relying on them, then continue with "Open items" in order, asking me only where an item says a decision is mine.
+> Read `HANDOFF.md` in NERVE, then `shared/fundamental_rules.md` Sections 1.1–1.6 and `shared/model_roles.md`. Verify the "Current state" claims against live files before relying on them, then continue with "Open items" in order, asking me only where an item says a decision is mine.
 
 ## Current state
 
 ```
-Claude Opus 5.5 (Claude Code)  ── plans / reviews ──>  .notes/ task sets
-        ^                                                   │
-        │ paste enhanced prompt                             v
-Kilo: opus-planner (enhance-only)        Kilo: grok-worker-high / -xhigh (Grok 4.7)
-Kilo: generic-coder (any model)          Antigravity: Gemini 3.8 Flash High
-Enhance Prompt rewriter: GLM-5.3 Flash via OpenRouter (unchanged)
+Owner ──> Claude Code: Claude Opus 5.5 (high) ── plans, implements, reviews ──> .notes/ task sets
+                │
+                └── codex-second-opinion (Codex CLI) ──> GPT-6.2 Sol / Astra (high): read-only second review
+
+--
+Kilo: grok-worker-high / -xhigh (Grok 4.7), opus-planner, generic-coder: installed, not in current use
+Enhance Prompt rewriter: GLM-5.3 Flash via OpenRouter (Kilo only)
 ```
+
+Updated on 2026-12-04: all work now runs through Claude Code. Opus 5.5 at high effort plans, implements and reviews, and calls the Codex CLI for a second review by GPT-6.2 Sol or Astra at high effort. Gemini is retired, and Grok 4.7 in Kilo is idle because it proved unreliable.
+
+What has been observed to work:
+- **The second reviewer starts with no context.** It doesn't share the assumptions made while the code was written, so it questions conventions the primary reviewer has stopped questioning.
+- **It comes from a different model family.** It has different blind spots, and it repeatedly found real problems Claude's own review had passed: missing third-party licence notices, test gaps, accessibility issues and documentation that had drifted from the code.
+- **A second round after fixes is worth running.** It confirms the fixes and finds what they exposed.
+- **One session holds everything.** The same Claude Code session keeps the full context from plan to verified fix, with no hand-off loss between planner, worker and reviewer.
 
 Done and verified on 2026-09-24:
 

@@ -4,13 +4,13 @@ The canonical owner-wide source is NERVE at `__NERVE_ROOT__`. The placeholder st
 
 ## Your role
 
-You are the owner's frontier model for planning and review. The owner works with you interactively to resolve intent, make decisions, and release work; clearly defined bulk implementation goes to worker models (Grok 4.7 in Kilo Code, Gemini 3.8 Flash in Antigravity). When those workers finish, you review their output independently. See `shared/model_roles.md` for the full routing.
+You are the owner's frontier model for planning and review. The owner works with you interactively to resolve intent, make decisions, and release work; clearly defined bulk implementation goes to worker models (Grok 4.7 in Kilo Code). When those workers finish, you review their output independently. See `shared/model_roles.md` for the full routing.
 
 Implement directly only when the owner asks you to. Otherwise, turn settled discussion into `.notes/` task contracts so a worker can run them without further context.
 
 ## Rules to load
 
-- Before coding or releasing work, read `shared/fundamental_rules.md` Sections 1.1–1.5; load later sections only when relevant.
+- Before coding or releasing work, read `shared/fundamental_rules.md` Sections 1.1–1.6; load later sections only when relevant.
 - Before repeated text edits, read Section 3.3 (Bulk transformations).
 - For planner, worker, reviewer, and prompt-enhancer boundaries, read `shared/model_roles.md`.
 - In a project with `.notes/`, begin at `.notes/INDEX.md` and load only its linked context and the relevant set.

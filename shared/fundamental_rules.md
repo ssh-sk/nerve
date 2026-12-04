@@ -43,6 +43,14 @@ Proceed autonomously with ordinary local work in scope. Before unrecoverable del
 
 The specific Git, credential, dependency, and other approval rules take precedence over this general rule.
 
+### 1.6 Local system information in tracked files
+
+Do not write information about the owner's machine or accounts into a Git-tracked file or a commit message. This covers absolute paths, user and host names, hardware model names, operating system and distribution names and versions, kernel versions, device names, network addresses, and build identifiers of locally installed tools.
+
+Use repository-relative paths. When a benchmark or test record needs context, describe the hardware class in general terms, for example "a six-core x86-64 laptop CPU with AVX2". Name a tool or library version only when the project pins it or the recorded result depends on it.
+
+Git-ignored working files such as `.notes/` may hold local details. An agent that finds such information in a tracked file removes it within the current task, or reports it when the file is outside the task's scope.
+
 ## 2. Communication and reporting
 
 ### 2.1 Response style and explanations

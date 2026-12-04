@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# codex-second-opinion: a read-only Codex review used as a second pair of eyes from Claude Code.
+# FLOW: run `codex exec review` -> success: print the review -> usage limit: read the reset time,
+#       then either sleep until it and retry (--wait) or exit 75 naming the reset time.
+# Claude Code runs this with run_in_background, so it is re-invoked when the review finally lands.
+set -uo pipefail
+
+MODEL="${CODEX_SECOND_OPINION_MODEL:-gpt-6.2-astra}"
+EFFORT="${CODEX_SECOND_OPINION_EFFORT:-high}"
+ATTEMPT_TIMEOUT="${CODEX_SECOND_OPINION_TIMEOUT:-3600}"   # seconds per Codex attempt
+GRACE=120                                                  # seconds past the reset before retrying
+FALLBACK_WAIT=1800                                         # when the reset time cannot be parsed
+STATE_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/codex-second-opinion"
+
+usage() {
+  cat <<'EOF'
+Usage: codex-second-opinion [options] -- <review target>
+
+Review target (passed to `codex exec review`, choose one):
+  --base <branch>        changes on this branch relative to <branch>
+  --commit <sha>         changes introduced by one commit
+  --uncommitted          staged, unstaged and untracked changes
+  -                      custom instructions read from --prompt-file
+
+Options:
+  -C <dir>               repository to review (default: current directory)
+  --prompt-file <file>   custom review instructions (use with the `-` target)
+  --model <m>            astra (gpt-6.2-astra, default), sol (gpt-6.2-sol), or any Codex model slug
+  --effort <e>           low | medium | high (default) | xhigh | max
+  --wait                 on a usage limit, sleep until the reset and retry
+  --max-waits <n>        limit-waits before giving up (default 3)
+  -h, --help             show this help
+
+Env: CODEX_SECOND_OPINION_MODEL (gpt-6.2-astra), CODEX_SECOND_OPINION_EFFORT (high),
+     CODEX_SECOND_OPINION_TIMEOUT (3600 s per attempt).
+Exit: 0 review printed, 75 usage limit (line CODEX_LIMIT_UNTIL=<epoch> names the reset), 1 other failure.
+EOF
+}
+
+DIR="$PWD"; PROMPT_FILE=""; WAIT=0; MAX_WAITS=3
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -C) DIR="$2"; shift 2 ;;
+    --prompt-file) PROMPT_FILE="$2"; shift 2 ;;
+    --model) case "$2" in astra) MODEL=gpt-6.2-astra ;; sol) MODEL=gpt-6.2-sol ;; *) MODEL="$2" ;; esac; shift 2 ;;
+    --effort) EFFORT="$2"; shift 2 ;;
+    --wait) WAIT=1; shift ;;
+    --max-waits) MAX_WAITS="$2"; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    --) shift; break ;;
+    *) echo "unknown option: $1" >&2; usage >&2; exit 1 ;;
+  esac
+done
+[ $# -gt 0 ] || { echo "missing review target" >&2; usage >&2; exit 1; }
+TARGET=("$@")
+# Claude Desktop and Remote Control start Claude Code without a login shell, so ~/.local/bin may be missing.
+PATH="$HOME/.local/bin:$PATH"
+command -v codex >/dev/null || { echo "codex CLI not found on PATH or in ~/.local/bin" >&2; exit 1; }
+[ -z "$PROMPT_FILE" ] || [ -r "$PROMPT_FILE" ] || { echo "cannot read $PROMPT_FILE" >&2; exit 1; }
+cd "$DIR" || exit 1
+
+RUN_DIR="$STATE_ROOT/$(date +%Y%m%d-%H%M%S)-$$"
+mkdir -p "$RUN_DIR"
+echo "codex-second-opinion: $MODEL/$EFFORT on $(pwd) [${TARGET[*]}], logs in $RUN_DIR" >&2
+
+# MECHANISM: the limit message reads "... try again at Dec 1st, 2026 3:30 AM." in local time;
+# strip the ordinal and commas so GNU date can parse it. Prints an epoch, or nothing.
+reset_epoch() {
+  local when
+  when="$(grep -hoiE 'try again at [^."]+' "$@" 2>/dev/null | head -1 | sed -E 's/^try again at //I')"
+  [ -n "$when" ] || return 0
+  when="$(sed -E 's/([0-9]+)(st|nd|rd|th)\b/\1/; s/,//g' <<<"$when")"
+  date -d "$when" +%s 2>/dev/null || true
+}
+
+waits=0
+while :; do
+  attempt="$RUN_DIR/attempt-$((waits + 1))"
+  stdin_src=/dev/null; [ -n "$PROMPT_FILE" ] && stdin_src="$PROMPT_FILE"
+  timeout "$ATTEMPT_TIMEOUT" codex exec review --json -m "$MODEL" \
+    -c "model_reasoning_effort=\"$EFFORT\"" -c 'sandbox_mode="read-only"' -c 'approval_policy="never"' \
+    -o "$attempt.review.md" "${TARGET[@]}" <"$stdin_src" >"$attempt.events.jsonl" 2>"$attempt.stderr"
+  rc=$?
+
+  if [ $rc -eq 0 ] && [ -s "$attempt.review.md" ]; then
+    cp "$attempt.review.md" "$RUN_DIR/review.md"
+    echo "codex-second-opinion: review saved to $RUN_DIR/review.md" >&2
+    cat "$RUN_DIR/review.md"
+    exit 0
+  fi
+
+  if grep -qiE "hit your usage limit|usage_limit_exceeded" "$attempt.events.jsonl" "$attempt.stderr"; then
+    reset="$(reset_epoch "$attempt.events.jsonl" "$attempt.stderr")"
+    now="$(date +%s)"
+    if [ -z "$reset" ] || [ "$reset" -le "$now" ]; then reset=$((now + FALLBACK_WAIT)); fi
+    human="$(date -d "@$reset" '+%F %T %Z')"
+    if [ $WAIT -eq 1 ] && [ "$waits" -lt "$MAX_WAITS" ]; then
+      waits=$((waits + 1))
+      echo "codex-second-opinion: usage limit; sleeping until $human (+${GRACE}s), wait $waits/$MAX_WAITS" >&2
+      sleep $((reset - now + GRACE))
+      continue
+    fi
+    echo "CODEX_LIMIT_UNTIL=$reset ($human)"
+    exit 75
+  fi
+
+  echo "codex-second-opinion: codex failed (exit $rc); last error:" >&2
+  { grep -h '"type":"error"' "$attempt.events.jsonl" | tail -1; tail -5 "$attempt.stderr"; } >&2
+  exit 1
+done

@@ -57,6 +57,22 @@ for skill in "$NERVE"/skills/cs-*; do
   ln -sfn "$skill" "$link"
 done
 
+# Claude Code-only skills (not CS:) and helper commands, linked so NERVE stays canonical.
+for skill in "$TARGET"/skills/*/; do
+  [ -d "$skill" ] || continue
+  link="$CLAUDE_DIR/skills/$(basename "$skill")"
+  if [ -e "$link" ] && [ ! -L "$link" ]; then
+    echo "skipped $link: a real directory exists there; move it aside and re-run" >&2
+    continue
+  fi
+  ln -sfn "${skill%/}" "$link"
+done
+BIN_DIR="${BIN_DIR:-$HOME/.local/bin}"
+mkdir -p "$BIN_DIR"
+for cmd in "$TARGET"/bin/*; do
+  [ -f "$cmd" ] && ln -sfn "$cmd" "$BIN_DIR/$(basename "$cmd")"
+done
+
 # MECHANISM: deep-merge NERVE keys; NERVE values win for the keys it owns, list rules are unioned.
 # The __NERVE_ROOT__ placeholder is expanded with the root sans leading slash,
 # because Claude Code permission rules prefix absolute paths with `//`.
@@ -81,5 +97,5 @@ with open(tmp, "w") as fh:
 os.replace(tmp, live_path)
 PY
 
-echo "installed: $CLAUDE_DIR/CLAUDE.md, skills: $(ls "$CLAUDE_DIR/skills" | grep -c '^cs-'), settings merged"
+echo "installed: $CLAUDE_DIR/CLAUDE.md, skills: $(ls "$CLAUDE_DIR/skills" | grep -c '^cs-') CS + $(ls -d "$TARGET"/skills/*/ 2>/dev/null | wc -l) target, commands in $BIN_DIR, settings merged"
 echo "Start a new Claude Code session (or reload the VS Code window) to load the changes."

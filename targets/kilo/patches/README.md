@@ -5,7 +5,7 @@ Kilo sends only prompt text to its `/enhance-prompt` backend, so the configured 
 `apply-target-aware-enhance.mjs` makes two narrowly checked changes:
 
 1. the webview includes its selected provider, model, and mode in the internal Enhance message;
-2. the extension wraps the text in a stateless NERVE compiler instruction with a renderer selected for Grok 4.7, Claude Opus 5.5, Gemini, or a neutral fallback.
+2. the extension wraps the text in a stateless NERVE compiler instruction with a renderer selected for Grok 4.7, Claude Opus 5.5, or a neutral fallback.
 
 Target detection, in priority order:
 

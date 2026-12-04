@@ -47,7 +47,7 @@ Do not copy secrets, credential values, large logs, caches, vendored code, model
 
 ## `INDEX.md` contract
 
-`INDEX.md` is the common entry point for Claude Code, Kilo, and Antigravity. It must contain:
+`INDEX.md` is the common entry point for Claude Code and Kilo. It must contain:
 
 1. Project identity and current objective.
 2. Links to the smallest required context files.

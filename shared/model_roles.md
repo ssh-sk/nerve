@@ -7,8 +7,8 @@
 | Planner and reviewer | Claude Opus 5.5 in Claude Code (VS Code extension) | Interactive planning, decisions, task release, independent review, and owner-facing synthesis |
 | Implementation worker | Grok 4.7 High in Kilo (`grok-worker-high`) | Default bounded implementation of a released `.notes/` task set |
 | Hard-task worker | Grok 4.7 XHigh in Kilo (`grok-worker-xhigh`) | Deliberately selected for the hardest tasks, where answer quality matters more than speed |
-| Alternative worker | Gemini 3.8 Flash High in Antigravity | Local VS Code-fork workflow using `.notes/INDEX.md` |
 | Model-neutral coder | Kilo `generic-coder` with the model selected in chat | General coding under NERVE rules; no model or prompt style pinned |
+| Second-opinion reviewer | GPT-6.2 Astra (or GPT-6.2 Sol on request) through `codex-second-opinion` (Codex CLI, ChatGPT subscription), called from Claude Code | Read-only review of a diff by a different model family with no session context; its findings are claims Claude verifies |
 | Prompt enhancer | GLM-5.3 Flash through a stateless OpenRouter call from Kilo | Tool-free, history-free, target-specific prompt rendering |
 
 ## Planning and release
@@ -33,6 +33,6 @@ GLM performs the rewrite regardless of the target. The target selects only the r
 
 - Grok 4.7: selected by the Grok worker modes or a Grok model.
 - Claude Opus 5.5: selected by Kilo's enhance-only `opus-planner` mode, whose output the owner pastes into Claude Code. Claude cannot run inside Kilo.
-- Gemini, or a neutral contract for any other model.
+- A neutral contract for any other model.
 
-A leading route such as `model Opus 5.5:`, `model Grok 4.7:`, or `model Gemini 3.8 Flash:` overrides automatic detection and is stripped from the returned prompt. Renderer rationale and sources: `drafts/2026-09-24-grok-4-7-opus-5-5-prompting.md`.
+A leading route such as `model Opus 5.5:`, or `model Grok 4.7:` overrides automatic detection and is stripped from the returned prompt. Renderer rationale and sources: `drafts/2026-09-24-grok-4-7-opus-5-5-prompting.md`.

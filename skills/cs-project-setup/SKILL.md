@@ -9,9 +9,11 @@ Convert settled discussion and any live bootstrap files into a durable new-proje
 
 ## Required references
 
-Read these files completely before acting:
+These paths are relative to this file's real location in the NERVE repository. The installed skill directory is a symlink: resolve it first.
 
-- `../../shared/fundamental_rules.md`
+Read these files before acting:
+
+- `../../shared/fundamental_rules.md`, Sections 1.1–1.6, 2.6 and 3.2 only. Read another section only when the project needs it.
 - `../../shared/notes_contract.md`
 - `../_shared/project-evidence.md`
 - `../_shared/templates.md`

@@ -1,5 +1,20 @@
 # Change Log
 
+## 2026-12-04 — Codex second review standing; Gemini retired; release signing skill
+
+- **Codex second review is a standing part of review.** GPT-6.2 through the Codex CLI on a ChatGPT subscription comes from a different model family and reviews with none of the session's context. In practice that independence has repeatedly caught real problems that Claude's own review had passed. Made `targets/claude-code/skills/codex-second-opinion/` generic: no machine-specific details, a stated requirement of a CLI login with a ChatGPT subscription (how it is tested), any base branch, environment overrides, and a recommended second round after fixes for published work. The wrapper in `targets/claude-code/bin/` was already generic.
+- **Gemini and the Antigravity worker route are retired, for two reasons.** First, it proved unreliable as a worker. Second, it signs in with the owner's personal Google account: experimenting with how Gemini can be called risks an automated flag that could suspend that account and everything tied to it. Removed the alternative-worker row in `shared/model_roles.md`, the Antigravity sections of `INSTALLATION.md` and `README.md`, the Gemini mention in the Claude Code entry point (target and live), the notes contract and the handoff, and the Gemini renderer in the Kilo Enhance patch (other models now get the neutral contract; 11 patch tests pass). `targets/antigravity/` and the changed files are preserved in `.archive/2026-12-04-gemini-retired/`. The installed Kilo is 7.8.8, which the patch does not support yet, so no live renderer changed. The VS Code server's port-forwarding keys stay disabled.
+- **Current practice: everything runs through Claude Code.** Claude Opus 5.5 at high effort plans, implements and reviews. GPT-6.2 Sol or Astra at high effort gives the second review through the Codex CLI, which Claude Code calls directly. Kilo stays installed but is not in current use.
+- **Grok 4.7 stays configured in Kilo, but idle.** It has not been reliable either. It is kept because it integrates well with third-party tools (Kilo modes, xAI provider support), which makes it useful in the future even where it falls short now. Treat its receipts with the same scepticism, and keep tasks tightly bounded.
+- **Supporting changes.** Added Fundamental Rule 1.6: no local machine or account information in tracked files or commit messages. The Claude Code installer now also links Claude Code-only skills from `targets/claude-code/skills/` and helper commands from `targets/claude-code/bin/` into `~/.local/bin`. The `CS:` skills resolve their symlinked install location before reading shared references.
+- **Android release signing skill.** Added `targets/claude-code/skills/android-release-signing/` with a generic `sign-release.sh` template. The standard:
+  - one long-lived PKCS12 key, kept outside the repository
+  - `keystore.properties` names only the key and its alias
+  - the password comes from an environment variable that the script prompts for and never writes to disk
+  - the agent never reads key material, and tests only with a throwaway key in a temporary worktree
+  - the owner backs up the keystore as base64 beside its password in a password manager.
+  - the default output is a signed APK for Git releases and F-Droid; no project may take a Google Play dependency, and App Bundles and Play App Signing are an opt-in section used only on the owner's request.
+
 ## 2026-11-02 — Repository hygiene for public hosting
 
 - Added `.gitignore` excluding `.archive/`, `drafts/`, and machine-local files. Removed every absolute machine path (including the username) from tracked files: they now carry the `__NERVE_ROOT__` placeholder, expanded at install time.

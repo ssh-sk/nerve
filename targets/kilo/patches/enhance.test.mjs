@@ -40,7 +40,7 @@ test("prefix overrides every selection and is stripped only at the beginning", (
 });
 
 test("Generic Coder follows the selected model and falls back to neutral", () => {
-  assert.match(render("task", "google", "gemini-3.8-flash", "generic-coder"), /context first/);
+  assert.match(render("task", "openai", "gpt-6.2-sol", "generic-coder"), /provider-neutral/);
   assert.match(render("task", "anthropic", "claude-opus-5-5", "generic-coder"), OPUS);
   assert.match(render("task", "openrouter", "z-ai/glm-5.3-flash", "generic-coder"), NEUTRAL);
   assert.match(render("task", null, null, "generic-coder"), NEUTRAL);
