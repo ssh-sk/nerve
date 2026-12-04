@@ -26,6 +26,7 @@ The owner signs; the agent builds everything around it. The agent prepares the b
    - prompts with `read -rs`, refuses to run without a terminal, and refuses if the properties file contains a password
    - checks the password with `keytool -storepass:env` before the long build
    - exports the variable only for the build and unsets it after
+   - runs Gradle with `--no-daemon`: a daemon inherits the password in its environment and keeps it for hours after the script ends, readable through `/proc` by any process running as the owner. An npm script that calls `./gradlew` without the flag starts one anyway, so call Gradle directly.
    - verifies the result with `apksigner verify --print-certs`
    - builds the APK only; it has no bundle option unless the project opts into Google Play
    - names the signed APK `<App>-<version>.apk`, for example `Notes-1.4.2.apk`, with the version from `VERSION`
@@ -81,6 +82,7 @@ Never touch the owner's files to test.
    - a wrong password stops before the build
    - the right password builds `<App>-<version>.apk`, which `apksigner` verifies, showing the throwaway certificate, and whose `versionName` (`aapt2 dump badging`) matches `VERSION`
    - a malformed `VERSION` stops before the prompt
+   - no Gradle daemon holds the variable afterwards. Check names only, never values: `for p in $(pgrep -f GradleDaemon); do tr '\0' '\n' < /proc/$p/environ | cut -d= -f1 | grep -x <VAR>; done` prints nothing
    - without the variable, the release task fails with the clear message
 4. Remove the worktree and the throwaway key.
 

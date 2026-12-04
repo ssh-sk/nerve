@@ -10,7 +10,9 @@ set -euo pipefail
 app_name=App
 props=android/keystore.properties
 password_var=APP_SIGNING_PASSWORD
-release_cmd=(npm run android:release)            # or: (./gradlew assembleRelease)
+# The release command must not leave a Gradle daemon running: it would inherit the password in its environment and
+# outlive this script by hours. Pass --no-daemon to Gradle itself, not to a wrapper that starts its own Gradle.
+release_cmd=(bash -c 'npm run android:sync && cd android && ./gradlew --no-daemon assembleRelease')   # or: (./gradlew --no-daemon assembleRelease)
 release_output=android/app/build/outputs/apk/release/app-release.apk
 sdk_properties=android/local.properties
 
