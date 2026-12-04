@@ -28,8 +28,10 @@ The owner signs; the agent builds everything around it. The agent prepares the b
    - exports the variable only for the build and unsets it after
    - verifies the result with `apksigner verify --print-certs`
    - builds the APK only; it has no bundle option unless the project opts into Google Play
-6. **A short public note** in the README or hosting doc, three lines: the properties file names the keystore and alias, the password comes from `<APP>_SIGNING_PASSWORD`, and the script builds the release. Add no backup steps and no personal layout.
-7. **Owner backup.** Store the keystore as base64 together with its password in the owner's password manager. Neither is any use without the other, and losing either means no further updates.
+   - names the signed APK `<App>-<version>.apk`, for example `Notes-1.4.2.apk`, with the version from `VERSION`
+6. **One version, in a root `VERSION` file.** A single line, `MAJOR.MINOR.PATCH`, with MINOR and PATCH below 100. Gradle reads it for `versionName` and derives `versionCode` as MAJOR × 10000 + MINOR × 100 + PATCH, so every release installs over the last. The web build, if there is one, reads the same file for its About screen, and the signing script reads it for the APK name. Nothing else holds the version: drop it from a private `package.json`, or check there that it matches. `VERSION` cannot carry a licence header, so list it in `REUSE.toml`. Raise the version before each release.
+7. **A short public note** in the README or hosting doc, three lines: the properties file names the keystore and alias, the password comes from `<APP>_SIGNING_PASSWORD`, and the script builds `<App>-<version>.apk`. Add no backup steps and no personal layout.
+8. **Owner backup.** Store the keystore as base64 together with its password in the owner's password manager. Neither is any use without the other, and losing either means no further updates.
 
 ## Gradle
 
@@ -56,6 +58,18 @@ System.getenv("APP_SIGNING_PASSWORD")?.takeIf { it.isNotEmpty() }?.let { passwor
 
 Then require `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. When a task whose name contains `release` is in the task graph, fail with a clear message if any is missing or the keystore file does not exist. Create the release `signingConfig` only when all are present.
 
+The version, in Groovy (use `rootProject.file("VERSION")` when the Gradle root is the repository root):
+
+```groovy
+def appVersion = rootProject.file("../VERSION").text.trim()
+def parts = appVersion =~ /^(\d+)\.(\d{1,2})\.(\d{1,2})$/
+if (!parts.matches()) throw new GradleException("VERSION must be MAJOR.MINOR.PATCH with MINOR and PATCH below 100; found '${appVersion}'.")
+def appVersionCode = (parts[0][1] as int) * 10000 + (parts[0][2] as int) * 100 + (parts[0][3] as int)
+// defaultConfig: versionCode appVersionCode, versionName appVersion
+```
+
+Leave Gradle's own output name, `app-release.apk`, unchanged, so other builds of the source (F-Droid's among them) see the standard layout. The signing script renames its own copy.
+
 ## Verifying without the owner's key
 
 Never touch the owner's files to test.
@@ -65,7 +79,8 @@ Never touch the owner's files to test.
 3. Drive the prompt through a pseudo-terminal, for example `printf 'pass\n' | script -qec ./scripts/sign-release.sh /dev/null`, and confirm:
    - with no terminal, the script refuses
    - a wrong password stops before the build
-   - the right password builds an APK that `apksigner` verifies, showing the throwaway certificate
+   - the right password builds `<App>-<version>.apk`, which `apksigner` verifies, showing the throwaway certificate, and whose `versionName` (`aapt2 dump badging`) matches `VERSION`
+   - a malformed `VERSION` stops before the prompt
    - without the variable, the release task fails with the clear message
 4. Remove the worktree and the throwaway key.
 
@@ -94,7 +109,7 @@ base64 -w0 ~/.android/<publisher>/<app>-release.p12 | wl-copy    # X11: | xclip 
 
 Restore it on a new machine: paste the note into a file, then `base64 -d <file> > ~/.android/<publisher>/<app>-release.p12`.
 
-Sign a release: `./scripts/sign-release.sh`. The signed APK goes on the project's Git releases.
+Sign a release: raise `VERSION`, then run `./scripts/sign-release.sh`. The signed `<App>-<version>.apk` goes on the project's Git releases.
 
 Print the certificate fingerprint, which is public: `keytool -list -v -keystore <keystore> -alias <alias>`.
 

@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Template: copy to scripts/sign-release.sh in a project, add its licence header and set the values below.
-# Builds a signed release APK. Asks for the keystore password at the terminal, keeps it only in this process's
-# environment for the build, and never writes it to disk.
+# Builds a signed release APK named <App>-<version>.apk, with the version from the root VERSION file. Asks for the
+# keystore password at the terminal, keeps it only in this process's environment for the build, and never writes it
+# to disk.
 set -euo pipefail
 
-# Per project: the ignored properties file, the password variable the Gradle build reads, and the release command
-# and its APK. Paths are relative to the repository root.
+# Per project: the app name for the APK file, the ignored properties file, the password variable the Gradle build
+# reads, and the release command and the APK it writes. Paths are relative to the repository root.
+app_name=App
 props=android/keystore.properties
 password_var=APP_SIGNING_PASSWORD
 release_cmd=(npm run android:release)            # or: (./gradlew assembleRelease)
@@ -13,11 +15,17 @@ release_output=android/app/build/outputs/apk/release/app-release.apk
 sdk_properties=android/local.properties
 
 cd "$(dirname "$0")/.."
-output=$release_output
 if [[ $# -gt 0 ]]; then
   echo "usage: $0" >&2
   exit 2
 fi
+
+version=$(tr -d '[:space:]' < VERSION)
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
+  echo "VERSION must be MAJOR.MINOR.PATCH with MINOR and PATCH below 100; found '$version'." >&2
+  exit 1
+fi
+output="$(dirname "$release_output")/$app_name-$version.apk"
 
 if [[ ! -t 0 ]]; then
   echo "Run this in a terminal: it asks for the keystore password." >&2
@@ -60,6 +68,7 @@ fi
 
 "${release_cmd[@]}"
 unset "$password_var"
+mv -f "$release_output" "$output"
 
 # Confirm the APK is signed, when the SDK's apksigner can be found.
 sdk=${ANDROID_HOME:-$(sed -nE 's/^sdk\.dir=//p' "$sdk_properties" 2>/dev/null || true)}
